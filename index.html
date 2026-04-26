@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hukum Perbandingan Berganda - Dalton</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Segoe UI', sans-serif; overflow: hidden; background: #ffffff; touch-action: none; }
+        canvas { display: block; width: 100vw; height: 100vh; }
+        #ui-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 100; }
+        #header { background: rgba(255,255,255,0.9); color: #333; padding: 15px; text-align: center; pointer-events: auto; border-bottom: 3px solid #00b894; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .toggle-btn { position: fixed; top: 90px; right: 15px; width: 50px; height: 50px; border-radius: 50%; background: #00b894; border: none; color: white; cursor: pointer; pointer-events: auto; font-size: 20px; box-shadow: 0 4px 10px rgba(0,184,148,0.3); }
+        #info-panel { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #ffffff; padding: 30px; overflow-y: auto; transform: translateX(-100%); transition: 0.4s cubic-bezier(0.4,0,0.2,1); pointer-events: auto; z-index: 1000; color: #333; }
+        #info-panel.show { transform: translateX(0); }
+        .calc-container { background: #f0fff8; padding: 20px; border-radius: 15px; border: 1px solid #b2f0e0; margin: 20px 0; }
+        .calc-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+        .calc-row input { width: 90px; padding: 10px; border: 2px solid #ddd; border-radius: 8px; text-align: center; font-weight: bold; outline: none; }
+        .calc-row input:focus { border-color: #00b894; }
+        .result-box { background: #00b894; color: #fff; padding: 20px; border-radius: 12px; text-align: center; margin-top: 15px; }
+        .law-quote { background: #eafaf5; border-left: 5px solid #00b894; padding: 15px; margin-top: 20px; font-style: italic; line-height: 1.6; color: #444; }
+        #controls { position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%); display: flex; gap: 15px; pointer-events: auto; }
+        .control-btn { padding: 15px 30px; border: none; border-radius: 30px; cursor: pointer; font-weight: bold; text-transform: uppercase; transition: 0.3s; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        #react-btn { background: #00b894; color: white; }
+        .reset-btn { background: #ffffff; color: #00b894; border: 1px solid #00b894; }
+        #loading { position: fixed; inset: 0; background: #fff; color: #00b894; display: flex; align-items: center; justify-content: center; z-index: 2000; font-weight: bold; }
+        .ratio-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .ratio-table th, .ratio-table td { border: 1px solid #b2f0e0; padding: 8px 12px; text-align: center; font-size: 0.9em; }
+        .ratio-table th { background: #00b894; color: white; }
+        .ratio-table tr:nth-child(even) { background: #f0fff8; }
+    </style>
+</head>
+<body>
+<div id="loading">Memuat Laboratorium...</div>
+<div id="ui-container">
+    <div id="header">
+        <h1 style="color:#00b894;">Hukum Perbandingan Berganda</h1>
+        <p>
+            <span style="color:#e17055;font-weight:bold;">C<sub>(s)</sub></span>
+            <span style="color:#555;"> + </span>
+            <span style="color:#0984e3;font-weight:bold;">O<sub>2(g)</sub></span>
+            <span style="color:#555;"> → </span>
+            <span style="color:#00b894;font-weight:bold;">CO / CO<sub>2</sub></span>
+        </p>
+    </div>
+    <button class="toggle-btn" onclick="toggleInfo()">ℹ️</button>
+    <div id="info-panel">
+        <button style="float:right;background:#00b894;color:white;border:none;padding:8px 18px;border-radius:20px;cursor:pointer;" onclick="toggleInfo()">Tutup ×</button>
+        <h2 style="color:#00b894;margin-bottom:15px;">⚖️ Kalkulator Perbandingan</h2>
+        <div class="calc-container">
+            <div class="calc-row"><span>Massa O₂ untuk CO (g)</span><input type="number" id="massO1" value="16" oninput="calculateRatio()"></div>
+            <div class="calc-row"><span>Massa O₂ untuk CO₂ (g)</span><input type="number" id="massO2" value="32" oninput="calculateRatio()"></div>
+            <div class="result-box">
+                <div style="font-size:0.85em;opacity:0.9;margin-bottom:5px;">PERBANDINGAN O₂ (CO : CO₂)</div>
+                <div id="ratioResult" style="font-size:2.2em;font-weight:bold;">1 : 2</div>
+                <span>Bilangan Bulat Sederhana</span>
+            </div>
+        </div>
+        <h3 style="margin-top:25px;color:#00b894;">Contoh Pasangan Senyawa:</h3>
+        <table class="ratio-table">
+            <tr><th>Senyawa</th><th>C (g)</th><th>O (g)</th><th>Rasio O</th></tr>
+            <tr><td>CO</td><td>12</td><td>16</td><td>1</td></tr>
+            <tr><td>CO₂</td><td>12</td><td>32</td><td>2</td></tr>
+        </table>
+        <h3 style="margin-top:25px;color:#00b894;">Bunyi Hukum:</h3>
+        <div class="law-quote">
+            "Jika dua unsur dapat membentuk lebih dari satu senyawa, maka perbandingan massa salah satu unsur yang bersenyawa dengan massa tetap unsur lainnya merupakan bilangan bulat sederhana."
+            <br><br><strong>— John Dalton (1803)</strong>
+        </div>
+    </div>
+    <div id="controls">
+        <button class="control-btn" id="react-btn" onclick="triggerReaction()">⚗️ Mulai Reaksi</button>
+        <button class="control-btn reset-btn" onclick="location.reload()">↻ Reset</button>
+    </div>
+</div>
+<script>
+    let scene, camera, renderer, experimentGroup;
+    let atomC, oxygenA = [], oxygenB = [];
+    let isBurned = false;
+
+    function init() {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xffffff);
+        camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 0, 22);
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.body.appendChild(renderer.domElement);
+        scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+        const pt = new THREE.PointLight(0xffffff, 0.5);
+        pt.position.set(5, 10, 10); scene.add(pt);
+        experimentGroup = new THREE.Group();
+        experimentGroup.add(new THREE.Mesh(
+            new THREE.CylinderGeometry(4, 4, 10, 128),
+            new THREE.MeshPhongMaterial({ color: 0xdddddd, transparent: true, opacity: 0.15, side: THREE.DoubleSide })
+        ));
+        atomC = new THREE.Mesh(new THREE.SphereGeometry(0.9, 32, 32), new THREE.MeshPhongMaterial({ color: 0xe17055 }));
+        experimentGroup.add(atomC);
+        for (let i = 0; i < 15; i++) {
+            const c = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), new THREE.MeshPhongMaterial({ color: 0x0984e3 }));
+            c.position.set(-3.5 + (Math.random()-0.5)*2.5, (Math.random()-0.5)*6, (Math.random()-0.5)*4);
+            oxygenA.push(c); experimentGroup.add(c);
+        }
+        for (let i = 0; i < 15; i++) {
+            const c = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), new THREE.MeshPhongMaterial({ color: 0x00cec9 }));
+            c.position.set(3.5 + (Math.random()-0.5)*2.5, (Math.random()-0.5)*6, (Math.random()-0.5)*4);
+            oxygenB.push(c); experimentGroup.add(c);
+        }
+        scene.add(experimentGroup);
+        document.getElementById('loading').style.display = 'none';
+        animate();
+    }
+
+    function calculateRatio() {
+        const o1 = parseFloat(document.getElementById('massO1').value) || 1;
+        const o2 = parseFloat(document.getElementById('massO2').value) || 1;
+        const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
+        const a = Math.round(o1 * 100), b = Math.round(o2 * 100);
+        const g = gcd(a, b);
+        document.getElementById('ratioResult').innerText = `${a/g} : ${b/g}`;
+    }
+
+    function triggerReaction() {
+        if (isBurned) return;
+        isBurned = true;
+        document.getElementById('react-btn').style.display = 'none';
+        let progress = 0;
+        const interval = setInterval(() => {
+            progress += 0.03;
+            const tA = new THREE.Vector3(-1.2, 0, 0), tB = new THREE.Vector3(1.2, 0, 0);
+            oxygenA.forEach(c => { c.position.lerp(tA, 0.07); if (c.position.distanceTo(tA) < 0.4) c.visible = false; });
+            oxygenB.forEach(c => { c.position.lerp(tB, 0.07); if (c.position.distanceTo(tB) < 0.4) c.visible = false; });
+            atomC.material.color.lerp(new THREE.Color(0x00b894), 0.05);
+            atomC.scale.setScalar(1 + progress * 0.3);
+            if (progress >= 4) {
+                clearInterval(interval);
+                alert("Reaksi Selesai!\n\nC + O (sedikit) → CO\nC + O (banyak) → CO₂\n\nPerbandingan massa oksigen = 1 : 2\n(Bilangan bulat sederhana — Hukum Dalton terbukti!)");
+            }
+        }, 50);
+    }
+
+    function animate() { requestAnimationFrame(animate); experimentGroup.rotation.y += 0.005; renderer.render(scene, camera); }
+    function toggleInfo() { document.getElementById('info-panel').classList.toggle('show'); }
+    window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+    init();
+</script>
+</body>
+</html>
